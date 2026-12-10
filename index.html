@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ポケモン タイプ特定ナビゲーター</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --accent: #0f172a;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 48px;
+  }
+  header {
+    background: var(--accent);
+    color: #fff;
+    padding: 16px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  .header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .mode-toggle {
+    display: inline-flex;
+    background: rgba(255,255,255,0.12);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .mode-toggle button {
+    border: none;
+    background: transparent;
+    color: #cbd5e1;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-toggle button.active {
+    background: #fff;
+    color: var(--accent);
+  }
+  .container {
+    max-width: 900px;
+    margin: 18px auto 0;
+    padding: 0 14px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.92rem;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    box-shadow: 0 2px 6px rgba(37,99,235,0.25);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .type-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0,0,0,0.22);
+    white-space: nowrap;
+  }
+  .type-badge.lg {
+    font-size: 1.15rem;
+    padding: 6px 18px;
+    border-radius: 8px;
+  }
+  .type-badge.sm {
+    font-size: 0.78rem;
+    padding: 2px 7px;
+  }
+  .history-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .history-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .history-empty {
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: #f1f5f9; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-danger { color: #dc2626; border-color: #fecaca; }
+  .btn-danger:hover:not(:disabled) { background: #fef2f2; }
+
+  .recommend-box {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .attack-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .attack-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .attack-label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .mult-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 600px) {
+    .mult-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  .mult-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 6px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mult-btn:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: #eff6ff;
+    transform: translateY(-1px);
+  }
+  .mult-btn:disabled {
+    opacity: 0.32;
+    cursor: not-allowed;
+    background: #f8fafc;
+  }
+  .mult-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .mult-cnt {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .mult-btn.m-4 .mult-val { color: #dc2626; }
+  .mult-btn.m-2 .mult-val { color: #ea580c; }
+  .mult-btn.m-1 .mult-val { color: #334155; }
+  .mult-btn.m-05 .mult-val { color: #2563eb; }
+  .mult-btn.m-025 .mult-val { color: #4f46e5; }
+  .mult-btn.m-0 .mult-val { color: #64748b; }
+
+  .alt-picker {
+    margin-top: 6px;
+    border-top: 1px dashed var(--border);
+    padding-top: 12px;
+  }
+  .alt-picker summary {
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--primary);
+    user-select: none;
+  }
+  .type-picker-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .type-pick-btn {
+    border: 2px solid transparent;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    opacity: 0.88;
+    transition: all 0.12s;
+  }
+  .type-pick-btn:hover { opacity: 1; transform: scale(1.04); }
+  .type-pick-btn.selected {
+    border-color: #0f172a;
+    opacity: 1;
+    box-shadow: 0 0 0 2px #fff inset;
+  }
+
+  .result-banner {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    border: 2px solid #93c5fd;
+    border-radius: var(--radius);
+    padding: 18px;
+    text-align: center;
+  }
+  .result-banner .sub {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--primary-dark);
+    margin-bottom: 8px;
+  }
+  .result-types {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .defense-table {
+    margin-top: 14px;
+    display: grid;
+    gap: 8px;
+    text-align: left;
+  }
+  .def-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .def-label {
+    min-width: 78px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding-top: 2px;
+  }
+  .def-label.d4 { color: #dc2626; }
+  .def-label.d2 { color: #ea580c; }
+  .def-label.d05 { color: #2563eb; }
+  .def-label.d025 { color: #4f46e5; }
+  .def-label.d0 { color: #475569; }
+  .def-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .cand-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .cand-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    cursor: pointer;
+    font-size: 0.84rem;
+    font-weight: 700;
+    transition: all 0.12s;
+  }
+  .cand-chip:hover {
+    border-color: var(--primary);
+    background: #eff6ff;
+  }
+  .cand-chip.active {
+    border-color: var(--primary);
+    background: #dbeafe;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.92rem;
+    margin-bottom: 12px;
+  }
+  .tree-branch {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    background: #fff;
+    overflow: hidden;
+  }
+  .tree-branch > summary {
+    padding: 12px 14px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tree-content {
+    padding: 12px 14px;
+    font-size: 0.88rem;
+    overflow-x: auto;
+  }
+  .tree-ul {
+    list-style: none;
+    padding-left: 16px;
+    border-left: 2px solid #e2e8f0;
+    margin-top: 4px;
+  }
+  .tree-ul.root {
+    padding-left: 0;
+    border-left: none;
+  }
+  .tree-li {
+    margin: 5px 0;
+  }
+  .leaf-name {
+    font-weight: 800;
+    color: var(--primary-dark);
+    background: #eff6ff;
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+  .move-tag {
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <h1>ポケモン タイプ特定ナビゲーター</h1>
+    <div class="mode-toggle" id="modeToggle">
+      <button data-mode="all" class="active">単＋複合 (171)</button>
+      <button data-mode="dual">複合のみ (153)</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="nav">ナビゲーター</button>
+    <button class="tab-btn" data-tab="chart">決定木チャート一覧 (初手: 闘)</button>
+  </div>
+
+  <!-- ナビゲータータブ -->
+  <div id="tab-nav">
+    <div class="card">
+      <div class="card-title">
+        <span>攻撃履歴</span>
+        <div class="btn-row">
+          <button class="btn" id="undoBtn" disabled>1手戻る</button>
+          <button class="btn btn-danger" id="resetBtn" disabled>リセット</button>
+        </div>
+      </div>
+      <div class="history-bar" id="historyBar">
+        <span class="history-empty">まだ攻撃していません（まずは1手目を実行してください）</span>
+      </div>
+    </div>
+
+    <div class="card" id="actionCard"></div>
+
+    <div class="card" id="previewCard" style="display:none;"></div>
+
+    <div class="card">
+      <div class="card-title">
+        <span id="candTitle">残り候補</span>
+        <span style="font-size:0.78rem;font-weight:500;">※タップで防御相性を確認</span>
+      </div>
+      <div class="cand-grid" id="candGrid"></div>
+    </div>
+  </div>
+
+  <!-- 決定木チャートタブ -->
+  <div id="tab-chart" class="hidden">
+    <div class="card">
+      <div class="card-title">
+        <span>初手【闘】決定木チャート</span>
+        <span id="chartMeta" style="font-size:0.8rem;font-weight:600;color:var(--primary);"></span>
+      </div>
+      <input type="text" id="treeSearch" class="search-input" placeholder="タイプ名で絞り込み（例：炎・鋼、氷、霊 など）">
+      <div id="treeContainer"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TYPES = ["並","炎","水","草","電","氷","闘","毒","地","飛","超","虫","岩","霊","竜","悪","鋼","妖"];
+
+const TYPE_COLORS = {
+  "並":"#94a3b8", "炎":"#ef4444", "水":"#3b82f6", "草":"#22c55e",
+  "電":"#eab308", "氷":"#06b6d4", "闘":"#c2410c", "毒":"#9333ea",
+  "地":"#b45309", "飛":"#6366f1", "超":"#ec4899", "虫":"#84cc16",
+  "岩":"#78716c", "霊":"#5b21b6", "竜":"#4f46e5", "悪":"#334155",
+  "鋼":"#64748b", "妖":"#f472b6"
+};
+
+// 攻撃(行) -> 防御(列) の相性表 (地 -> 炎 = 2倍 修正済)
+const CHART = {
+  "並": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.5, 0, 1, 1, 0.5, 1],
+  "炎": [1, 0.5, 0.5, 2, 1, 2, 1, 1, 1, 1, 1, 2, 0.5, 1, 0.5, 1, 2, 1],
+  "水": [1, 2, 0.5, 0.5, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 0.5, 1, 1, 1],
+  "草": [1, 0.5, 2, 0.5, 1, 1, 1, 0.5, 2, 0.5, 1, 0.5, 2, 1, 0.5, 1, 0.5, 1],
+  "電": [1, 1, 2, 0.5, 0.5, 1, 1, 1, 0, 2, 1, 1, 1, 1, 0.5, 1, 1, 1],
+  "氷": [1, 0.5, 0.5, 2, 1, 0.5, 1, 1, 2, 2, 1, 1, 1, 1, 2, 1, 0.5, 1],
+  "闘": [2, 1, 1, 1, 1, 2, 1, 0.5, 1, 0.5, 0.5, 0.5, 2, 0, 1, 2, 2, 0.5],
+  "毒": [1, 1, 1, 2, 1, 1, 1, 0.5, 0.5, 1, 1, 1, 0.5, 0.5, 1, 1, 0, 2],
+  "地": [1, 2, 1, 0.5, 2, 1, 1, 2, 1, 0, 1, 0.5, 2, 1, 1, 1, 2, 1],
+  "飛": [1, 1, 1, 2, 0.5, 1, 2, 1, 1, 1, 1, 2, 0.5, 1, 1, 1, 0.5, 1],
+  "超": [1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 0.5, 1, 1, 1, 1, 0, 0.5, 1],
+  "虫": [1, 0.5, 1, 2, 1, 1, 0.5, 0.5, 1, 0.5, 2, 1, 1, 0.5, 1, 2, 0.5, 0.5],
+  "岩": [1, 2, 1, 1, 1, 2, 0.5, 1, 0.5, 2, 1, 2, 1, 1, 1, 1, 0.5, 1],
+  "霊": [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 2, 1, 0.5, 1, 1],
+  "竜": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 0.5, 0],
+  "悪": [1, 1, 1, 1, 1, 1, 0.5, 1, 1, 1, 2, 1, 1, 2, 1, 0.5, 1, 0.5],
+  "鋼": [1, 0.5, 0.5, 1, 0.5, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 0.5, 2],
+  "妖": [1, 0.5, 1, 1, 1, 1, 2, 0.5, 1, 1, 1, 1, 1, 1, 2, 2, 0.5, 1]
+};
+
+const MULTS = [0, 0.25, 0.5, 1, 2, 4];
+
+function buildAllCombos(includeSingle) {
+  const list = [];
+  let id = 0;
+  if (includeSingle) {
+    for (let i = 0; i < TYPES.length; i++) {
+      const t1 = TYPES[i];
+      const mults = {};
+      for (const atk of TYPES) mults[atk] = CHART[atk][i];
+      list.push({ id: id++, t1, t2: null, name: `${t1}（単）`, mults });
+    }
+  }
+  for (let i = 0; i < TYPES.length; i++) {
+    for (let j = i + 1; j < TYPES.length; j++) {
+      const t1 = TYPES[i], t2 = TYPES[j];
+      const mults = {};
+      for (const atk of TYPES) mults[atk] = CHART[atk][i] * CHART[atk][j];
+      list.push({ id: id++, t1, t2, name: `${t1}・${t2}`, mults });
+    }
+  }
+  return list;
+}
+
+let state = {
+  mode: "all", // "all" | "dual"
+  combos: [],
+  history: [], // [{atk, mult}]
+  selectedAtk: null,
+  previewId: null
+};
+
+let solveMemo = new Map();
+
+function resetMemo() {
+  solveMemo = new Map();
+}
+
+// 最適手計算（最大残り候補数最小 → エントロピー最大）
+function pickBestMove(candidates, history = []) {
+  if (candidates.length <= 1) return null;
+  // 初手は「闘」を優先
+  if (history.length === 0) return "闘";
+  // 闘=0倍の2手目は「地」を優先
+  if (history.length === 1 && history[0].atk === "闘" && history[0].mult === 0) return "地";
+
+  const key = candidates.map(c => c.id).join(",");
+  if (solveMemo.has(key)) return solveMemo.get(key);
+
+  const n = candidates.length;
+  let bestAtk = TYPES[0];
+  let bestMaxBucket = Infinity;
+  let bestEntropy = -1;
+
+  for (const atk of TYPES) {
+    const buckets = new Map();
+    for (const c of candidates) {
+      const v = c.mults[atk];
+      buckets.set(v, (buckets.get(v) || 0) + 1);
+    }
+    if (buckets.size <= 1) continue;
+    let maxB = 0;
+    let ent = 0;
+    for (const cnt of buckets.values()) {
+      if (cnt > maxB) maxB = cnt;
+      const p = cnt / n;
+      ent -= p * Math.log2(p);
+    }
+    if (maxB < bestMaxBucket || (maxB === bestMaxBucket && ent > bestEntropy)) {
+      bestMaxBucket = maxB;
+      bestEntropy = ent;
+      bestAtk = atk;
+    }
+  }
+  solveMemo.set(key, bestAtk);
+  return bestAtk;
+}
+
+function getFilteredCandidates() {
+  return state.combos.filter(c =>
+    state.history.every(h => c.mults[h.atk] === h.mult)
+  );
+}
+
+function badgeHTML(type, cls = "") {
+  return `<span class="type-badge ${cls}" style="background:${TYPE_COLORS[type]}">${type}</span>`;
+}
+
+function defenseDetailHTML(combo) {
+  const groups = { 4: [], 2: [], 0.5: [], 0.25: [], 0: [] };
+  for (const atk of TYPES) {
+    const m = combo.mults[atk];
+    if (groups[m]) groups[m].push(atk);
+  }
+  const rows = [
+    { key: 4, label: "4倍弱点", cls: "d4" },
+    { key: 2, label: "2倍弱点", cls: "d2" },
+    { key: 0.5, label: "半減 (0.5)", cls: "d05" },
+    { key: 0.25, label: "1/4 (0.25)", cls: "d025" },
+    { key: 0, label: "無効 (0)", cls: "d0" }
+  ];
+  return `
+    <div class="defense-table">
+      ${rows.filter(r => groups[r.key].length > 0).map(r => `
+        <div class="def-row">
+          <div class="def-label ${r.cls}">${r.label}</div>
+          <div class="def-chips">${groups[r.key].map(t => badgeHTML(t, "sm")).join("")}</div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function renderNav() {
+  const cands = getFilteredCandidates();
+
+  // History
+  const historyBar = document.getElementById("historyBar");
+  document.getElementById("undoBtn").disabled = state.history.length === 0;
+  document.getElementById("resetBtn").disabled = state.history.length === 0;
+
+  if (state.history.length === 0) {
+    historyBar.innerHTML = `<span class="history-empty">まだ攻撃していません（まずは1手目を実行してください）</span>`;
+  } else {
+    historyBar.innerHTML = state.history.map((h, i) => `
+      <span class="history-item">
+        <span>${i + 1}.</span>
+        ${badgeHTML(h.atk, "sm")}
+        <span>→ ${h.mult}倍</span>
+      </span>
+    `).join("");
+  }
+
+  // Action card
+  const actionCard = document.getElementById("actionCard");
+  if (cands.length === 0) {
+    actionCard.innerHTML = `
+      <div class="result-banner" style="background:#fef2f2;border-color:#fca5a5;">
+        <div class="sub" style="color:#b91c1c;">該当するタイプが見つかりませんでした</div>
+        <p style="font-size:0.88rem;color:#7f1d1d;">入力した倍率に誤りがあるか、現在の対象モード外の組み合わせです。「1手戻る」で修正してください。</p>
+      </div>
+    `;
+  } else if (cands.length === 1) {
+    const c = cands[0];
+    actionCard.innerHTML = `
+      <div class="result-banner">
+        <div class="sub">${state.history.length}手でタイプ確定！</div>
+        <div class="result-types">
+          ${badgeHTML(c.t1, "lg")}
+          ${c.t2 ? badgeHTML(c.t2, "lg") : `<span style="font-weight:700;color:var(--muted);">（単タイプ）</span>`}
+        </div>
+        ${defenseDetailHTML(c)}
+      </div>
+    `;
+  } else {
+    const recAtk = pickBestMove(cands, state.history);
+    const activeAtk = state.selectedAtk || recAtk;
+    const isRecommended = activeAtk === recAtk;
+
+    const counts = {};
+    for (const m of MULTS) counts[m] = 0;
+    for (const c of cands) counts[c.mults[activeAtk]]++;
+
+    const multButtons = MULTS.map(m => {
+      const cnt = counts[m];
+      const cls = `m-${String(m).replace(".", "")}`;
+      return `
+        <button class="mult-btn ${cls}" data-mult="${m}" ${cnt === 0 ? "disabled" : ""}>
+          <span class="mult-val">${m}倍</span>
+          <span class="mult-cnt">${cnt}件</span>
+        </button>
+      `;
+    }).join("");
+
+    const pickerBtns = TYPES.map(t => `
+      <button class="type-pick-btn ${t === activeAtk ? "selected" : ""}" data-pick="${t}" style="background:${TYPE_COLORS[t]}">${t}</button>
+    `).join("");
+
+    actionCard.innerHTML = `
+      <div class="recommend-box">
+        <div class="attack-header">
+          <div class="attack-main">
+            <span class="attack-label">${state.history.length + 1}手目の攻撃:</span>
+            ${badgeHTML(activeAtk, "lg")}
+            <span style="font-size:0.8rem;font-weight:700;color:${isRecommended ? "#16a34a" : "#64748b"};">
+              ${isRecommended ? "★ 最適手" : "（任意選択中 / 最適手: " + recAtk + "）"}
+            </span>
+          </div>
+          <span style="font-size:0.85rem;font-weight:700;color:var(--muted);">残り ${cands.length} 件</span>
+        </div>
+        <div style="font-size:0.85rem;color:var(--muted);">出た倍率をタップしてください：</div>
+        <div class="mult-grid">${multButtons}</div>
+        <details class="alt-picker" ${!isRecommended ? "open" : ""}>
+          <summary>別のタイプで攻撃する（手持ちの技に合わせて変更）</summary>
+          <div class="type-picker-grid">${pickerBtns}</div>
+        </details>
+      </div>
+    `;
+
+    actionCard.querySelectorAll(".mult-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const mult = parseFloat(btn.dataset.mult);
+        state.history.push({ atk: activeAtk, mult });
+        state.selectedAtk = null;
+        state.previewId = null;
+        renderNav();
+      });
+    });
+
+    actionCard.querySelectorAll(".type-pick-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.selectedAtk = btn.dataset.pick;
+        renderNav();
+      });
+    });
+  }
+
+  // Preview card
+  const previewCard = document.getElementById("previewCard");
+  const previewCombo = cands.find(c => c.id === state.previewId);
+  if (previewCombo && cands.length > 1) {
+    previewCard.style.display = "block";
+    previewCard.innerHTML = `
+      <div class="card-title">
+        <span>防御相性プレビュー: ${badgeHTML(previewCombo.t1, "sm")} ${previewCombo.t2 ? badgeHTML(previewCombo.t2, "sm") : "（単）"}</span>
+        <button class="btn" id="closePreviewBtn" style="padding:3px 9px;font-size:0.78rem;">閉じる</button>
+      </div>
+      ${defenseDetailHTML(previewCombo)}
+    `;
+    document.getElementById("closePreviewBtn").addEventListener("click", () => {
+      state.previewId = null;
+      renderNav();
+    });
+  } else {
+    previewCard.style.display = "none";
+  }
+
+  // Candidate list
+  document.getElementById("candTitle").textContent = `残り候補 (${cands.length}件)`;
+  const candGrid = document.getElementById("candGrid");
+  candGrid.innerHTML = cands.map(c => `
+    <button class="cand-chip ${c.id === state.previewId ? "active" : ""}" data-id="${c.id}">
+      ${badgeHTML(c.t1, "sm")}
+      ${c.t2 ? badgeHTML(c.t2, "sm") : `<span style="font-size:0.75rem;color:var(--muted);">単</span>`}
+    </button>
+  `).join("");
+
+  candGrid.querySelectorAll(".cand-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = parseInt(btn.dataset.id, 10);
+      state.previewId = (state.previewId === id) ? null : id;
+      renderNav();
+    });
+  });
+}
+
+// 決定木ビルダー
+function buildTreeNode(cands, history) {
+  if (cands.length === 1) {
+    return { leaf: true, combo: cands[0] };
+  }
+  const atk = pickBestMove(cands, history);
+  const groups = new Map();
+  for (const c of cands) {
+    const m = c.mults[atk];
+    if (!groups.has(m)) groups.set(m, []);
+    groups.get(m).push(c);
+  }
+  const children = [];
+  for (const m of Array.from(groups.keys()).sort((a, b) => a - b)) {
+    children.push({
+      mult: m,
+      count: groups.get(m).length,
+      node: buildTreeNode(groups.get(m), [...history, { atk, mult: m }])
+    });
+  }
+  return { leaf: false, atk, count: cands.length, children };
+}
+
+function treeMatches(node, q) {
+  if (!q) return true;
+  if (node.leaf) return node.combo.name.includes(q);
+  return node.children.some(ch => treeMatches(ch.node, q));
+}
+
+function renderTreeHTML(node, q, isRoot = false) {
+  if (node.leaf) {
+    return `<span class="leaf-name">${node.combo.name}</span>`;
+  }
+  const items = node.children
+    .filter(ch => treeMatches(ch.node, q))
+    .map(ch => {
+      if (ch.node.leaf) {
+        return `<li class="tree-li">${badgeHTML(node.atk, "sm")} <b>${ch.mult}倍</b> → <span class="leaf-name">${ch.node.combo.name}</span></li>`;
+      }
+      // 次で全件1手確定なら1行表示
+      if (ch.node.children.every(g => g.node.leaf)) {
+        const leaves = ch.node.children
+          .filter(g => treeMatches(g.node, q))
+          .map(g => `<b>${g.mult}倍</b>:<span class="leaf-name">${g.node.combo.name}</span>`)
+          .join(" / ");
+        return `<li class="tree-li">${badgeHTML(node.atk, "sm")} <b>${ch.mult}倍</b> → 次 ${badgeHTML(ch.node.atk, "sm")}（${leaves}）</li>`;
+      }
+      return `
+        <li class="tree-li">
+          ${badgeHTML(node.atk, "sm")} <b>${ch.mult}倍</b> <span style="color:var(--muted);font-size:0.8rem;">(${ch.count}件)</span> → 次 ${badgeHTML(ch.node.atk, "sm")}
+          ${renderTreeHTML(ch.node, q, false)}
+        </li>
+      `;
+    }).join("");
+  return `<ul class="tree-ul ${isRoot ? "root" : ""}">${items}</ul>`;
+}
+
+function renderChart() {
+  const q = document.getElementById("treeSearch").value.trim();
+  const root = buildTreeNode(state.combos, []);
+  const container = document.getElementById("treeContainer");
+  document.getElementById("chartMeta").textContent =
+    state.mode === "all" ? "単＋複合 全171通り" : "複合のみ 全153通り";
+
+  container.innerHTML = root.children
+    .filter(ch => treeMatches(ch.node, q))
+    .map(ch => `
+      <details class="tree-branch" ${q ? "open" : ""}>
+        <summary>
+          <span>${badgeHTML("闘", "sm")} <b>${ch.mult}倍</b>（${ch.count}件）→ 2手目 ${badgeHTML(ch.node.atk, "sm")}</span>
+          <span style="font-size:0.8rem;color:var(--muted);">開く / 閉じる</span>
+        </summary>
+        <div class="tree-content">
+          ${renderTreeHTML(ch.node, q, true)}
+        </div>
+      </details>
+    `).join("");
+}
+
+function init(mode) {
+  state.mode = mode;
+  state.combos = buildAllCombos(mode === "all");
+  state.history = [];
+  state.selectedAtk = null;
+  state.previewId = null;
+  resetMemo();
+  renderNav();
+  renderChart();
+}
+
+// Events
+document.querySelectorAll("#modeToggle button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#modeToggle button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    init(btn.dataset.mode);
+  });
+});
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const tab = btn.dataset.tab;
+    document.getElementById("tab-nav").classList.toggle("hidden", tab !== "nav");
+    document.getElementById("tab-chart").classList.toggle("hidden", tab !== "chart");
+  });
+});
+
+document.getElementById("undoBtn").addEventListener("click", () => {
+  state.history.pop();
+  state.selectedAtk = null;
+  state.previewId = null;
+  renderNav();
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  state.history = [];
+  state.selectedAtk = null;
+  state.previewId = null;
+  renderNav();
+});
+
+document.getElementById("treeSearch").addEventListener("input", renderChart);
+
+init("all");
+</script>
+</body>
+</html>
